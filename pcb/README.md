@@ -34,7 +34,7 @@ It carries an ADS1115 and measures two things: the cell voltage and whether the 
 | J1, J2 | pin headers 2.54 mm, 4 and 2 pins | solder these yourself |
 | **R1, R3** | **100 kΩ 1 %, wired, plus heat-shrink** | **not on the board**, they go directly onto the UPS board |
 
-### Ordering at JLCPCB
+### Ordering at [JLCPCB](https://jlcpcb.com/)
 
 1. Upload `gerber.zip`. 2 layers, 1.6 mm, FR4 TG135, 5 pieces, lead-free HASL, colour as you like.
 2. Switch on **PCB Assembly**: Economic, top side.
@@ -95,7 +95,7 @@ Auf ihr sitzt ein ADS1115. Sie misst die Akkuspannung und ob das Netzteil steckt
 
 Dateien und Bauteile stehen in den Tabellen oben. **R1 und R3 (je 100 kΩ, bedrahtet) sitzen nicht auf der Platine**, sondern direkt an der UPS-Platine.
 
-### Bestellen bei JLCPCB
+### Bestellen bei [JLCPCB](https://jlcpcb.com/)
 
 1. `gerber.zip` hochladen. 2 Lagen, 1,6 mm, FR4 TG135, 5 Stück, bleifreies HASL, Farbe nach Wunsch.
 2. **PCB Assembly** einschalten: Economic, Top Side.

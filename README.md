@@ -132,6 +132,10 @@ More lights or other pages: edit `display-panel/ui-example.yaml`. Everything tha
 be extended for another light is marked with `LIGHT LIST`. The
 [ESPHome LVGL docs](https://esphome.io/components/lvgl/) explain all widgets.
 
+### AI and liability
+
+The software was written with the help of AI. It is provided as is, without any warranty. I accept no liability for damage of any kind. Use it at your own risk.
+
 ### License
 
 The YAML files of this project: MIT (see `LICENSE`).
@@ -272,6 +276,10 @@ Die Entity-IDs findest du in Home Assistant unter
 Mehr Lampen oder weitere Seiten: in `display-panel/ui-example.yaml` ändern. Alles, was du
 für eine weitere Lampe ergänzen musst, ist mit `LIGHT LIST` markiert. Die
 [ESPHome-LVGL-Doku](https://esphome.io/components/lvgl/) erklärt alle Bausteine.
+
+### KI und Haftung
+
+Die Software wurde mit Hilfe von KI geschrieben. Sie wird ohne jede Gewährleistung bereitgestellt. Ich übernehme keine Haftung für Schäden jeglicher Art. Nutzung auf eigene Gefahr.
 
 ### Lizenz
 

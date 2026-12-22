@@ -56,6 +56,14 @@ The UPS board itself has no data connection, so an ADS1115 measures two voltages
 Put the upper 100 kΩ resistor of each divider right at the UPS board, so the
 measuring wire never carries the full voltage without a resistor.
 
+Instead of a ready-made ADS1115 module you can order a small board that fits the
+housing: files and instructions are in [`pcb/`](pcb/). It is optional. The panel also
+runs without any measurement, but then it shows no battery level and the firmware
+cannot protect the cells from deep discharge.
+
+**Read "Inserting the cells" in [`pcb/README.md`](pcb/README.md) before you insert any cells.**
+A reversed cell causes a short circuit and a risk of fire.
+
 After the first start, compare **Battery voltage** in Home Assistant with a
 multimeter and adjust `battery_factor` in `display-panel/ups.yaml` if needed. Then switch on
 **Battery protection** in Home Assistant (it is off by default).
@@ -70,6 +78,7 @@ No UPS? Remove the line `ups: !include display-panel/ups.yaml` at the bottom of
 | `display-panel.yaml` | main file: hardware, touch, display, **your entities** (at the top) |
 | `display-panel/ui-example.yaml` | the screen layout (LVGL) |
 | `display-panel/ups.yaml` | optional battery monitoring |
+| `pcb/` | optional measuring board: order files and instructions |
 | `secrets.yaml.example` | template for your Wi-Fi and keys |
 | `fonts/mdi.ttf` | Material Design Icons (Apache 2.0) |
 
@@ -201,6 +210,14 @@ Die UPS-Platine hat keine Datenleitung. Deshalb misst ein ADS1115 zwei Spannunge
 Setze den oberen 100-kΩ-Widerstand jedes Teilers direkt an die UPS-Platine.
 So führt das Messkabel nie die volle Spannung ohne Widerstand.
 
+Statt eines fertigen ADS1115-Moduls kannst du eine kleine Platine bestellen, die ins
+Gehäuse passt: Dateien und Anleitung liegen in [`pcb/`](pcb/). Sie ist optional. Das
+Panel läuft auch ganz ohne Messung, zeigt dann aber keinen Akkustand, und die
+Firmware kann die Akkus nicht vor Tiefentladung schützen.
+
+**Lies „Akkus einlegen“ in [`pcb/README.md`](pcb/README.md), bevor du Akkus einlegst.**
+Ein verkehrt herum eingelegter Akku verursacht einen Kurzschluss und Brandgefahr.
+
 Vergleiche nach dem ersten Start **Battery voltage** in Home Assistant mit
 einem Multimeter und passe bei Bedarf `battery_factor` in `display-panel/ups.yaml` an.
 Schalte danach in Home Assistant **Battery protection** ein (ab Werk aus).
@@ -215,6 +232,7 @@ Keine UPS? Lösche ganz unten in `display-panel.yaml` die Zeile
 | `display-panel.yaml` | Hauptdatei: Hardware, Touch, Display, **deine Entities** (ganz oben) |
 | `display-panel/ui-example.yaml` | die Oberfläche (LVGL) |
 | `display-panel/ups.yaml` | optionale Akkumessung |
+| `pcb/` | optionale Messplatine: Bestelldateien und Anleitung |
 | `secrets.yaml.example` | Vorlage für WLAN und Schlüssel |
 | `fonts/mdi.ttf` | Material Design Icons (Apache 2.0) |
 

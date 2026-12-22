@@ -12,7 +12,7 @@ It carries an ADS1115 and measures two things: the cell voltage and whether the 
 
 - 34 × 19 mm, 2 layers, 1.6 mm, two M2 holes that match the housing
 - Labels on the board are German: **AKKU** = battery, **NETZ** = mains / USB input
-- Status: the circuit was tested on a breadboard, KiCad's design rule check reports 0 errors, and the boards were manufactured by JLCPCB. There is no long-term experience with the finished board yet.
+- Status: the circuit was tested on a breadboard, KiCad's design rule check reports 0 errors, and the boards were manufactured by JLCPCB. The finished board has passed my endurance test and runs reliably in my own panel.
 
 ### Files
 
@@ -91,7 +91,7 @@ The board files are under the MIT license of this repository. They were created 
 Auf ihr sitzt ein ADS1115. Sie misst die Akkuspannung und ob das Netzteil steckt. Die passende Firmware ist `display-panel/ups.yaml`.
 
 - 34 × 19 mm, 2 Lagen, 1,6 mm, zwei M2-Löcher passend zum Gehäuse
-- Stand: Die Schaltung ist auf dem Steckbrett getestet, die Regelprüfung von KiCad meldet 0 Fehler, und die Platinen wurden bei JLCPCB gefertigt. Langzeiterfahrung mit der fertigen Platine gibt es noch nicht.
+- Stand: Die Schaltung ist auf dem Steckbrett getestet, die Regelprüfung von KiCad meldet 0 Fehler, und die Platinen wurden bei JLCPCB gefertigt. Die fertige Platine hat meinen Dauertest bestanden und läuft zuverlässig in meinem eigenen Panel.
 
 Dateien und Bauteile stehen in den Tabellen oben. **R1 und R3 (je 100 kΩ, bedrahtet) sitzen nicht auf der Platine**, sondern direkt an der UPS-Platine.
 

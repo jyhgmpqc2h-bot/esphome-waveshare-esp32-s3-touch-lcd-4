@@ -1,0 +1,7 @@
+# your real secrets
+secrets.yaml
+# ESPHome build folder and firmware images
+.esphome/
+*.bin
+# macOS
+.DS_Store

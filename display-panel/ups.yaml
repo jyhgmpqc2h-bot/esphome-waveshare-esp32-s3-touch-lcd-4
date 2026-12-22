@@ -1,0 +1,231 @@
+# =============================================================================
+# OPTIONAL: battery / UPS monitoring
+#
+# Hardware (see README):
+#   - 5 V UPS board with 2x 18650 cells between the USB power supply and the panel
+#   - ADS1115 ADC on the panel's I2C bus (address 0x48)
+#     A0 = battery voltage through a 100k/100k divider (half the voltage)
+#     A1 = USB input 5V+ through a 100k/100k divider (half the voltage)
+#
+# What it does:
+#   - battery level in % and "USB power connected" in Home Assistant
+#   - battery icon in the top bar, warning at 3.40 V
+#   - battery protection: deep sleep at 3.20 V (switch "Battery protection")
+#
+# Not using it? Remove the "ups:" line under "packages:" in display-panel.yaml.
+# =============================================================================
+
+substitutions:
+  # Divider factor for A0. 2.0 for exact 100k/100k resistors. Compare the value
+  # in Home Assistant with a multimeter at the battery and adjust if needed.
+  battery_factor: "2.0"
+  usb_factor: "2.0"
+
+ads1115:
+  - address: 0x48
+    i2c_id: bus_a
+
+globals:
+  - {id: bat_low_count, type: int, initial_value: "0"}
+  - {id: bat_warned, type: bool, initial_value: "false"}
+  - {id: bat_meas_error, type: bool, initial_value: "false"}
+
+switch:
+  # Deep sleep on empty battery. Off by default: switch it on in Home Assistant
+  # after you have checked the voltage reading with a multimeter.
+  - platform: template
+    id: battery_protection
+    name: "Battery protection"
+    icon: mdi:battery-lock
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+
+sensor:
+  # Fast measurement inside the panel (display, warning, deep sleep).
+  # Home Assistant gets the throttled copies further down.
+  - platform: ads1115
+    id: bat_v
+    multiplexer: A0_GND
+    gain: 4.096
+    update_interval: 5s
+    accuracy_decimals: 2
+    filters:
+      - multiply: ${battery_factor}
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 2
+    on_value:
+      - script.execute: battery_check
+  - platform: ads1115
+    id: usb_v
+    multiplexer: A1_GND
+    gain: 4.096
+    update_interval: 1s   # unplugging USB shows up within about 1 s
+    accuracy_decimals: 2
+    filters:
+      - multiply: ${usb_factor}
+      - delta: 0.05
+    on_value:
+      - script.execute: battery_check
+  - platform: template
+    id: bat_pct
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+  # For Home Assistant: at most one value per minute and only on real change
+  - platform: copy
+    source_id: bat_v
+    name: "Battery voltage"
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    filters:
+      - throttle_average: 60s
+      - delta: 0.02
+  - platform: copy
+    source_id: usb_v
+    name: "USB input voltage"
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    filters:
+      - throttle_average: 60s
+      - delta: 0.05
+  - platform: copy
+    source_id: bat_pct
+    name: "Battery"
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    accuracy_decimals: 0
+    filters:
+      - throttle_average: 60s
+      - delta: 1
+
+binary_sensor:
+  - platform: template
+    id: usb_power
+    name: "USB power"
+    device_class: plug
+
+script:
+  # Evaluates the measurement: percent, USB yes/no, warning, deep sleep
+  - id: battery_check
+    mode: queued
+    max_runs: 3
+    then:
+      - lambda: |-
+          float v = id(bat_v).state, n = id(usb_v).state;
+          if (isnan(v) || isnan(n)) return;
+          // A1 clearly below GND only happens if GND at the ADS1115 has a bad contact
+          if (n < -0.1f) {
+            if (!id(bat_meas_error)) ESP_LOGW("battery", "Measurement error (A1 %.2f V): check GND at the ADS1115", n);
+            id(bat_meas_error) = true; id(bat_low_count) = 0;
+            return;
+          }
+          id(bat_meas_error) = false;
+          // no cells inserted: A0 reads almost 0 V, nothing to protect
+          if (v < 2.0f) { id(bat_low_count) = 0; return; }
+          bool usb = n > 3.0f;
+          // Level from resting voltage (typical Li-ion 18650 curve, rough)
+          static const float tv[] = {3.20, 3.30, 3.40, 3.50, 3.57, 3.63, 3.70, 3.79, 3.88, 3.97, 4.06, 4.20};
+          static const float tp[] = {0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
+          float p = 100;
+          if (v <= tv[0]) p = 0;
+          else for (int i = 1; i < 12; i++)
+            if (v < tv[i]) { p = tp[i-1] + (tp[i] - tp[i-1]) * (v - tv[i-1]) / (tv[i] - tv[i-1]); break; }
+          id(bat_pct).publish_state(p);
+          if (!id(usb_power).has_state() || id(usb_power).state != usb) {
+            if (id(usb_power).has_state())
+              id(toast)->execute(usb ? std::string("USB power connected") : std::string("Running on battery"));
+            id(usb_power).publish_state(usb);
+          }
+          // warning at 3.40 V on battery (once per discharge)
+          if (!usb && v <= 3.40f && !id(bat_warned)) {
+            id(bat_warned) = true;
+            ESP_LOGW("battery", "Battery almost empty: %.2f V", v);
+            id(toast)->execute(std::string("Battery low, please connect USB power"));
+          }
+          if (usb || v > 3.50f) id(bat_warned) = false;
+          // deep sleep at 3.20 V on battery if it stays there for 3 readings in a row
+          id(bat_low_count) = (!usb && v <= 3.20f) ? id(bat_low_count) + 1 : 0;
+      - script.execute: battery_display
+      # After a timer wake-up: only wake up fully with USB power, otherwise sleep again
+      - if:
+          condition:
+            lambda: return id(timer_wake) && !isnan(id(usb_v).state);
+          then:
+            - if:
+                condition:
+                  lambda: return id(usb_v).state > 3.0f;
+                then:
+                  - lambda: id(timer_wake) = false;
+                  - lvgl.resume:
+                  - lvgl.widget.redraw:
+                  - script.execute: screen_on
+                else:
+                  - deep_sleep.enter:
+                      id: deep_sleep_ctrl
+                      sleep_duration: ${check_interval}
+      - if:
+          condition:
+            lambda: return id(bat_low_count) >= 3 && id(battery_protection).state;
+          then:
+            - logger.log:
+                level: WARN
+                tag: battery
+                format: "Battery empty: deep sleep to protect the cells"
+            - light.turn_off:
+                id: display_backlight
+                transition_length: 0s
+            - delay: 2s
+            - deep_sleep.enter:
+                id: deep_sleep_ctrl
+                sleep_duration: ${check_interval}
+
+  # Battery icon in the top bar (widgets are defined in ui-example.yaml).
+  # USB power: green fill and bolt. Almost empty: red.
+  - id: battery_display
+    then:
+      - lambda: |-
+          float p = id(bat_pct).state, v = id(bat_v).state;
+          // hide on measurement error or without cells
+          if (id(bat_meas_error) || isnan(p) || isnan(v) || v < 2.0f) {
+            lv_obj_add_flag(id(bat_top), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          bool usb = id(usb_power).state;
+          bool full = usb && v >= 4.15f;
+          bool low = !usb && v <= 3.40f;
+          float q = full ? 100.0f : std::max(0.0f, std::min(100.0f, p));
+          // inner width of the battery icon: 19 px
+          lv_obj_set_width(id(bat_fill), std::max(2, (int) roundf(q * 19.0f / 100.0f)));
+          lv_obj_set_style_bg_color(id(bat_fill), lv_color_hex(low ? 0xE5484D : usb ? 0x3FB37F : 0xF2F4F6), 0);
+          lv_label_set_text(id(bat_pct_tx), str_sprintf("%.0f %%", q).c_str());
+          lv_obj_set_style_text_color(id(bat_pct_tx), lv_color_hex(low ? 0xE5484D : 0x9AA2AA), 0);
+          if (usb && !full) lv_obj_clear_flag(id(bat_bolt), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(bat_bolt), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(bat_top), LV_OBJ_FLAG_HIDDEN);
+
+# Test wake-up: unplug USB, press this button in Home Assistant, plug USB back in.
+# The panel must switch on by itself within ${check_interval}.
+button:
+  - platform: template
+    id: deep_sleep_test
+    name: "Test deep sleep"
+    icon: mdi:sleep
+    entity_category: config
+    on_press:
+      - logger.log: "Deep sleep test from Home Assistant"
+      - light.turn_off:
+          id: display_backlight
+          transition_length: 0s
+      - delay: 2s
+      - deep_sleep.enter:
+          id: deep_sleep_ctrl
+          sleep_duration: ${check_interval}
